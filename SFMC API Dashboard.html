@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SFMC API Usage Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .controls {
+            padding: 30px;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .file-upload {
+            margin-bottom: 25px;
+        }
+
+        .file-upload input[type="file"] {
+            display: none;
+        }
+
+        .file-upload label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 24px;
+            background: #1e3c72;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .file-upload label:hover {
+            background: #2a5298;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(30, 60, 114, 0.4);
+        }
+
+        .file-name {
+            margin-left: 15px;
+            color: #495057;
+            font-style: italic;
+        }
+
+        .filters {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-group label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #495057;
+            font-size: 0.9em;
+        }
+
+        .filter-group select {
+            padding: 12px;
+            border: 2px solid #dee2e6;
+            border-radius: 6px;
+            font-size: 1em;
+            transition: all 0.3s;
+            background: white;
+        }
+
+        .filter-group select:focus {
+            outline: none;
+            border-color: #1e3c72;
+            box-shadow: 0 0 0 3px rgba(30, 60, 114, 0.1);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: #1e3c72;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2a5298;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(30, 60, 114, 0.4);
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(108, 117, 125, 0.4);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            padding: 30px;
+            background: white;
+        }
+
+        .stat-card {
+            padding: 25px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-left: 4px solid #1e3c72;
+            background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+        }
+
+        .stat-card h3 {
+            font-size: 2.5em;
+            color: #1e3c72;
+            margin-bottom: 8px;
+        }
+
+        .stat-card p {
+            color: #6c757d;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+
+        .charts-container {
+            padding: 30px;
+            background: white;
+        }
+
+        .chart-wrapper {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .chart-title {
+            font-size: 1.3em;
+            color: #1e3c72;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .chart-canvas {
+            max-height: 400px;
+        }
+
+        .table-container {
+            padding: 30px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        thead {
+            background: #1e3c72;
+            color: white;
+        }
+
+        th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.85em;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 60px;
+            color: #6c757d;
+            font-size: 1.2em;
+        }
+
+        .highlight {
+            background: #fff3cd;
+            font-weight: 600;
+            color: #856404;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .filters {
+                grid-template-columns: 1fr;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 SFMC API Usage Dashboard</h1>
+            <p>Analyze and visualize API usage across business units</p>
+        </div>
+
+        <div class="controls">
+            <div class="file-upload">
+                <label for="csvFile">
+                    📁 Choose CSV File
+                </label>
+                <input type="file" id="csvFile" accept=".csv" />
+                <span class="file-name" id="fileName">No file selected</span>
+            </div>
+
+            <div class="filters">
+                <div class="filter-group">
+                    <label for="businessUnitFilter">🏢 Business Unit</label>
+                    <select id="businessUnitFilter">
+                        <option value="all">All Business Units</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="apiFilter">🔌 API Route</label>
+                    <select id="apiFilter">
+                        <option value="all">All API Routes</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="action-buttons">
+                <button class="btn btn-primary" onclick="applyFilters()">🔎 Apply Filters</button>
+                <button class="btn btn-success" onclick="exportToCSV()">📥 Export Filtered Data</button>
+                <button class="btn btn-secondary" onclick="resetFilters()">🔄 Reset</button>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <h3 id="totalCalls">0</h3>
+                <p>Total API Calls</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="uniqueApis">0</h3>
+                <p>Unique APIs</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="uniqueBusinessUnits">0</h3>
+                <p>Business Units</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="filteredCalls">0</h3>
+                <p>Filtered Calls</p>
+            </div>
+        </div>
+
+        <div class="charts-container">
+            <div class="chart-wrapper">
+                <div class="chart-title">📈 API Calls by Business Unit</div>
+                <canvas id="businessUnitChart" class="chart-canvas"></canvas>
+            </div>
+
+            <div class="chart-wrapper">
+                <div class="chart-title">📊 Top 10 API Routes by Usage</div>
+                <canvas id="apiRouteChart" class="chart-canvas"></canvas>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <h2 style="margin-bottom: 20px; color: #1e3c72;">📋 Detailed API Usage Data</h2>
+            <table id="usageTable">
+                <thead>
+                    <tr>
+                        <th>API Route</th>
+                        <th>Business Unit</th>
+                        <th>Call Count</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr>
+                        <td colspan="3" class="no-data">
+                            📁 Please upload a CSV file to view API usage data
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Business Unit Mapping
+        const businessUnitMap = {
+            '500008731': 'SEC',
+            '500008734': 'DKB',
+            '500008733': 'DKC',
+            '500008732': 'SEB',
+            '510001118': 'HAL',
+            '510004966': 'OISTER',
+            '500008705': 'HI3G',
+            '500008729': 'TEST'
+        };
+
+        let allData = [];
+        let filteredData = [];
+        let businessUnitChart = null;
+        let apiRouteChart = null;
+
+        // Handle file upload
+        document.getElementById('csvFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('fileName').textContent = file.name;
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    parseCSV(event.target.result);
+                };
+                reader.readAsText(file);
+            }
+        });
+
+        // Parse CSV data
+        function parseCSV(csvString) {
+            try {
+                const lines = csvString.trim().split('\n');
+                const headers = lines[0].split(',').map(h => h.trim());
+                
+                allData = [];
+                
+                for (let i = 1; i < lines.length; i++) {
+                    const values = lines[i].split(',').map(v => v.trim());
+                    if (values.length >= 3) {
+                        const businessUnitId = values[1];
+                        allData.push({
+                            route: values[0],
+                            businessUnitId: businessUnitId,
+                            businessUnit: businessUnitMap[businessUnitId] || businessUnitId,
+                            count: parseInt(values[2]) || 0
+                        });
+                    }
+                }
+
+                if (allData.length === 0) {
+                    alert('No data found in the CSV file.');
+                    return;
+                }
+
+                filteredData = [...allData];
+                populateFilters();
+                updateStats();
+                renderCharts();
+                renderTable(filteredData);
+            } catch (error) {
+                console.error('Error parsing CSV:', error);
+                alert('Error parsing CSV file: ' + error.message);
+            }
+        }
+
+        // Populate filter dropdowns
+        function populateFilters() {
+            // Business Units
+            const businessUnits = [...new Set(allData.map(d => d.businessUnit))].sort();
+            const buFilter = document.getElementById('businessUnitFilter');
+            buFilter.innerHTML = '<option value="all">All Business Units</option>';
+            businessUnits.forEach(bu => {
+                buFilter.innerHTML += `<option value="${bu}">${bu}</option>`;
+            });
+
+            // API Routes
+            const apiRoutes = [...new Set(allData.map(d => d.route))].sort();
+            const apiFilter = document.getElementById('apiFilter');
+            apiFilter.innerHTML = '<option value="all">All API Routes</option>';
+            apiRoutes.forEach(route => {
+                apiFilter.innerHTML += `<option value="${escapeHtml(route)}">${escapeHtml(route)}</option>`;
+            });
+        }
+
+        // Update statistics
+        function updateStats() {
+            const totalCalls = allData.reduce((sum, d) => sum + d.count, 0);
+            const uniqueApis = new Set(allData.map(d => d.route)).size;
+            const uniqueBusinessUnits = new Set(allData.map(d => d.businessUnit)).size;
+            const filteredCalls = filteredData.reduce((sum, d) => sum + d.count, 0);
+
+            document.getElementById('totalCalls').textContent = totalCalls.toLocaleString();
+            document.getElementById('uniqueApis').textContent = uniqueApis;
+            document.getElementById('uniqueBusinessUnits').textContent = uniqueBusinessUnits;
+            document.getElementById('filteredCalls').textContent = filteredCalls.toLocaleString();
+        }
+
+        // Render charts
+        function renderCharts() {
+            // Business Unit Chart
+            const buData = {};
+            filteredData.forEach(d => {
+                buData[d.businessUnit] = (buData[d.businessUnit] || 0) + d.count;
+            });
+
+            const buLabels = Object.keys(buData).sort();
+            const buValues = buLabels.map(label => buData[label]);
+
+            if (businessUnitChart) {
+                businessUnitChart.destroy();
+            }
+
+            const buCtx = document.getElementById('businessUnitChart').getContext('2d');
+            businessUnitChart = new Chart(buCtx, {
+                type: 'bar',
+                data: {
+                    labels: buLabels,
+                    datasets: [{
+                        label: 'API Calls',
+                        data: buValues,
+                        backgroundColor: 'rgba(30, 60, 114, 0.7)',
+                        borderColor: 'rgba(30, 60, 114, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // API Route Chart (Top 10)
+            const apiData = {};
+            filteredData.forEach(d => {
+                apiData[d.route] = (apiData[d.route] || 0) + d.count;
+            });
+
+            const sortedApis = Object.entries(apiData)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 10);
+
+            const apiLabels = sortedApis.map(([route]) => route.length > 40 ? route.substring(0, 40) + '...' : route);
+            const apiValues = sortedApis.map(([, count]) => count);
+
+            if (apiRouteChart) {
+                apiRouteChart.destroy();
+            }
+
+            const apiCtx = document.getElementById('apiRouteChart').getContext('2d');
+            apiRouteChart = new Chart(apiCtx, {
+                type: 'bar',
+                data: {
+                    labels: apiLabels,
+                    datasets: [{
+                        label: 'API Calls',
+                        data: apiValues,
+                        backgroundColor: 'rgba(42, 82, 152, 0.7)',
+                        borderColor: 'rgba(42, 82, 152, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Render table
+        function renderTable(data) {
+            const tbody = document.getElementById('tableBody');
+            
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" class="no-data">No data matching the selected filters</td></tr>';
+                return;
+            }
+
+            // Sort by count descending
+            const sortedData = [...data].sort((a, b) => b.count - a.count);
+
+            tbody.innerHTML = sortedData.map(row => `
+                <tr>
+                    <td>${escapeHtml(row.route)}</td>
+                    <td><strong>${escapeHtml(row.businessUnit)}</strong></td>
+                    <td class="highlight">${row.count.toLocaleString()}</td>
+                </tr>
+            `).join('');
+        }
+
+        // Apply filters
+        function applyFilters() {
+            const businessUnitFilter = document.getElementById('businessUnitFilter').value;
+            const apiFilter = document.getElementById('apiFilter').value;
+
+            filteredData = allData.filter(row => {
+                const buMatch = businessUnitFilter === 'all' || row.businessUnit === businessUnitFilter;
+                const apiMatch = apiFilter === 'all' || row.route === apiFilter;
+                return buMatch && apiMatch;
+            });
+
+            updateStats();
+            renderCharts();
+            renderTable(filteredData);
+        }
+
+        // Reset filters
+        function resetFilters() {
+            document.getElementById('businessUnitFilter').value = 'all';
+            document.getElementById('apiFilter').value = 'all';
+            filteredData = [...allData];
+            updateStats();
+            renderCharts();
+            renderTable(filteredData);
+        }
+
+        // Export to CSV
+        function exportToCSV() {
+            if (filteredData.length === 0) {
+                alert('No data to export. Please load a CSV file first.');
+                return;
+            }
+
+            const headers = ['API Route', 'Business Unit', 'Call Count'];
+            const csvContent = [
+                headers.join(','),
+                ...filteredData.map(row => {
+                    return [
+                        escapeCsv(row.route),
+                        escapeCsv(row.businessUnit),
+                        row.count
+                    ].join(',');
+                })
+            ].join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            
+            link.setAttribute('href', url);
+            link.setAttribute('download', `api_usage_export_${new Date().toISOString().split('T')[0]}.csv`);
+            link.style.visibility = 'hidden';
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Escape CSV
+        function escapeCsv(field) {
+            field = String(field);
+            if (field.includes(',') || field.includes('"') || field.includes('\n')) {
+                return `"${field.replace(/"/g, '""')}"`;
+            }
+            return field;
+        }
+
+        // Add event listeners for filters
+        document.getElementById('businessUnitFilter').addEventListener('change', applyFilters);
+        document.getElementById('apiFilter').addEventListener('change', applyFilters);
+    </script>
+</body>
+</html>
